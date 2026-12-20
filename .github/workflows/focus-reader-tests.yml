@@ -5,7 +5,7 @@ on:
       - main
   push:
     branches:
-      - feature/spotlight-white-mask
+      - codex/timed-focus
       - main
     tags:
       - 'v*'
@@ -21,6 +21,8 @@ jobs:
         run: lua5.1 tests/test_plugin.lua
       - name: Geometry checks
         run: lua5.1 tests/test_logic.lua
+      - name: Test timed pacing
+        run: lua5.1 tests/test_pacer.lua
       - name: Package release candidate
         run: python3 scripts/build_release.py
       - name: Verify packaged filename and artifact count

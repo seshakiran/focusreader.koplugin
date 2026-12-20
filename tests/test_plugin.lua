@@ -10,6 +10,7 @@ local stored = {
     color_name='yellow', style='color', spotlight_layout='guide', step_mode='line'
 }
 local saved = {}
+package.preload['ui/time']=function() return {now=function() return 0 end,to_s=function(n) return n end} end
 package.preload['gettext']=function() return function(x) return x end end
 package.preload['datastorage']=function() return {
     getSettingsDir=function() return '/test' end,
@@ -51,6 +52,7 @@ package.preload['luasettings']=function()
 end
 local dirty = {}
 package.preload['ui/uimanager']=function() return {
+   scheduleIn=function() end,unschedule=function() end,getTopmostVisibleWidget=function() return nil end,
    setDirty=function(_,widget, mode, region) dirty[#dirty+1]={widget=widget,mode=mode,region=region} end,
    show=function(_,msg) error('unexpected InfoMessage') end,
 } end
@@ -96,7 +98,7 @@ check(instance.supported and view.focusreader==instance,'plugin loaded and regis
 check(type(menu_items.focusreader)=='table','menu registered')
 check(menu_items.focusreader.sorting_hint=='tools','Tools menu location')
 local items=menu_items.focusreader.sub_item_table
-check(#items==4,'four simple menu sections')
+check(#items==5,'original four sections plus automatic advance')
 check(items[2].text=='Reading mode' and #items[2].sub_item_table==3,'reading mode includes both spotlight layouts')
 check(items[3].text=='Highlight Focus' and #items[3].sub_item_table==5,'highlight includes PDF style, word mode and diagnostics')
 check(items[3].sub_item_table[5].text=='Word navigation diagnostic','diagnostic menu item registered')
@@ -231,7 +233,7 @@ local function eachLeaf(list)
     for _, entry in ipairs(list) do
         if entry.sub_item_table then
             eachLeaf(entry.sub_item_table)
-        elseif entry.callback and entry.text ~= 'Word navigation diagnostic' then
+        elseif entry.callback and entry.text ~= 'Word navigation diagnostic' and entry.text ~= 'How automatic pacing works' then
             -- Informational action deliberately opens InfoMessage; test its
             -- registration separately rather than treating it as a setting.
             if entry.checked_func then
@@ -560,4 +562,24 @@ pdf:start()
 check(pdf.enabled and #pdf.lines==2,
     'PDF focus can restart after returning to a supported layout')
 pdf:stop()
+-- Exercise the timer against the real plugin's line navigation and turn hook.
+local timed_clock, timed_queue = 10, {}
+mgr.scheduleIn=function(_,seconds,fn) timed_queue[fn]=timed_clock+seconds end
+mgr.unschedule=function(_,fn) timed_queue[fn]=nil end
+mgr.getTopmostVisibleWidget=function() return ui end
+package.loaded['ui/time']={now=function() return timed_clock end,to_s=function(n) return n end}
+page=1
+local timed=setmetatable({ui=ui,view=view},{__index=P})
+timed:init();timed:onReaderReady();timed.style='mask';timed.legacy_line_count=1;timed.word_mode=false
+local before_turn=roll.onGotoViewRel
+timed:startTimedAdvance()
+check(timed.enabled and timed.pacer_running and timed_queue[timed._pacer_callback], 'real Focus Reader schedules timed reading')
+local before_index,before_page=timed.index,page
+local due=timed_queue[timed._pacer_callback];timed_queue[timed._pacer_callback]=nil;timed_clock=due
+timed._pacer_callback()
+check(timed.index~=before_index or page~=before_page, 'timer drives real focus navigation')
+roll:onGotoViewRel(1)
+check(not timed.pacer_running and timed_queue[timed._pacer_callback]==nil, 'normal touch page-turn route pauses actual timed reader')
+timed:onCloseDocument()
+check(roll.onGotoViewRel==before_turn, 'timed reader restores actual page-turn controller on close')
 print('PASS: '..checks..' mocked KOReader checks')

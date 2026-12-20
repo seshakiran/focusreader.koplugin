@@ -1257,4 +1257,5 @@ function FocusReader:addToMainMenu(menu_items)
     }
 end
 
+dofile(plugin_dir .. "pacer.lua").install(FocusReader)
 return FocusReader

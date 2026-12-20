@@ -1,3 +1,14 @@
+# v1.2.0-timed.1 — personal timed-reading fork
+
+- Add optional automatic line/word advance and page turns with adjustable target WPM.
+- Give longer text more time; add punctuation and page-transition pauses.
+- Learn a bounded local pace estimate from manual page dwell and focus taps; ignore timer-generated timing.
+- Pause for manual input, menus, selection, sleep, rotation, errors and document closure. Never auto-resume.
+- Preserve upstream attribution, MIT license, existing document navigation and temporary highlighting behavior.
+- Add timer/lifecycle tests and real-plugin integration coverage; retain original regression coverage.
+
+The following history is from upstream.
+
 # Changelog
 
 ## v1.2.0 — 2026-11-14

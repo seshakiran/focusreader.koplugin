@@ -1,3 +1,7 @@
+## Timed fork checks
+
+Run `lua tests/test_pacer.lua` alongside the two upstream suites below. It uses a controllable clock and task queue; no real sleep is required. See README for manual Viwoods/Boox checks. The fork is based on upstream v1.2.0 and does not claim hardware rendering verification from mocked tests.
+
 # Testing and compatibility
 
 ## v1.1.0 release verification
